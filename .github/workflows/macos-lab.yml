@@ -1,3 +1,5 @@
+# Fork-only wrapper derived from official v1.1.0 macos-lab.yml.
+# Only override: make prepare-macos-install.py honor UNIXNU_DATA_GIB=80 for the 128GB tablet.
 name: sheng macOS lab
 
 on:
@@ -59,6 +61,7 @@ jobs:
       GITHUB_TOKEN: ${{ github.token }}
       UNIXNU_UNIQUE_CHIP_ID: ${{ secrets.UNIXNU_UNIQUE_CHIP_ID }}
       UNIXNU_LAB_PASSWORD: ${{ secrets.UNIXNU_LAB_PASSWORD }}
+      UNIXNU_DATA_GIB: "80"
     steps:
       - name: Check out device sources
         uses: actions/checkout@v4
@@ -268,6 +271,18 @@ jobs:
         run: |
           ./unixnu defconfig "$DEFCONFIG" -D ../device --os macos-27
           ./unixnu fetch --os macos-27
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          p = Path('../device/scripts/prepare-macos-install.py')
+          s = p.read_text()
+          old = "str(ctx.board['payload']['runtime']['data_gib'])"
+          new = "os.environ.get('UNIXNU_DATA_GIB') or str(ctx.board['payload']['runtime']['data_gib'])"
+          if s.count(old) != 1:
+              raise SystemExit('expected exactly one data_gib use in prepare-macos-install.py')
+          p.write_text(s.replace(old, new))
+          print('Fork wrapper: create Data seed with UNIXNU_DATA_GIB =', os.environ['UNIXNU_DATA_GIB'])
+          PY
           if [ '${{ inputs.root_storage }}' = true ]; then
             python3 ../device/scripts/prepare-macos-install.py
           else
