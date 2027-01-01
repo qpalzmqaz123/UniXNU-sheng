@@ -66,6 +66,7 @@ jobs:
       - name: Check out device sources
         uses: actions/checkout@v4
         with:
+          ref: v1.1.0
           path: device
           submodules: recursive
 
